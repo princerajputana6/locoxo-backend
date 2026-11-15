@@ -6,7 +6,7 @@ import userModel from "../models/userModel.js";
 import orderModel from "../models/orderModel.js";
 import returnModel from "../models/returnModel.js";
 import { customerIdFor } from "../utils/orderNumber.js";
-import { sendOtp, checkOtp, normalisePhone } from "../services/twilioService.js";
+import { sendOtp, checkOtp, normalisePhone } from "../services/msg91Service.js";
 import { sendPasswordResetEmail, isConfigured as isEmailConfigured } from "../services/emailService.js";
 import { generateReferralCode, ensureReferralCode } from "../utils/referral.js";
 
@@ -240,7 +240,7 @@ const deleteAddress = async (req, res) => {
     }
 }
 
-// ---- OTP login via Twilio Verify ----
+// ---- OTP login via MSG91 WhatsApp ----
 
 // Step 1: send an OTP to the phone number
 const sendLoginOtp = async (req, res) => {
@@ -251,9 +251,9 @@ const sendLoginOtp = async (req, res) => {
         const result = await sendOtp(phone);
         res.json({
             success: true,
-            message: 'OTP sent',
+            message: 'OTP sent on WhatsApp',
             phone: result.to,
-            dev: result.dev || false // true when Twilio isn't configured (test OTP 123456)
+            dev: result.dev || false // true only in local dev without MSG91 keys (test OTP 123456)
         });
     } catch (error) {
         console.log(error);
@@ -268,7 +268,7 @@ const verifyLoginOtp = async (req, res) => {
         if (!phone || !code) return res.json({ success: false, message: 'Phone and OTP are required' });
 
         const check = await checkOtp(phone, code);
-        if (!check.approved) return res.json({ success: false, message: 'Invalid or expired OTP' });
+        if (!check.approved) return res.json({ success: false, message: check.locked ? 'Too many wrong attempts. Please request a new OTP.' : 'Invalid or expired OTP' });
 
         const e164 = normalisePhone(phone);
         let user = await userModel.findOne({ phone: e164 });
