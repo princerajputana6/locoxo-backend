@@ -21,10 +21,12 @@ const adminSettingsSchema = new mongoose.Schema({
     adminMobile: { type: String, default: '+91 98765 43210' },
     mobileVerified: { type: Boolean, default: true },
 
-    // Velocity Shipping integration — the pickup warehouse created at runtime.
-    velocity: {
-        warehouseId: { type: String },       // WH… id returned by Create Warehouse
-        pickupLocation: { type: String },    // pickup label used on shipments
+    // Delivery-partner pickup warehouse, registered at runtime (Delhivery: the
+    // warehouse name IS the pickup_location id used on every manifest).
+    shipping: {
+        provider: { type: String },          // e.g. 'delhivery'
+        warehouseId: { type: String },       // carrier warehouse id / pickup name
+        pickupLocation: { type: String },    // pickup location name sent on shipments
         warehouseName: { type: String },
         createdAt: { type: Date },
     },

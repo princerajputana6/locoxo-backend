@@ -20,18 +20,18 @@
  */
 
 import mockAdapter from './mockAdapter.js'
-import velocityAdapter from './velocityAdapter.js'
+import delhiveryAdapter from './delhiveryAdapter.js'
 
 const adapters = {
     mock: mockAdapter,
-    velocity: velocityAdapter,
+    delhivery: delhiveryAdapter,
 }
 
-// Default provider: explicit env wins; otherwise Velocity when it has credentials,
+// Default provider: explicit env wins; otherwise Delhivery when it has an API key,
 // else the mock carrier so the app still works end-to-end in dev.
 const defaultProvider = () => {
     if (process.env.SHIPPING_PROVIDER) return process.env.SHIPPING_PROVIDER.toLowerCase()
-    if (velocityAdapter.isConfigured?.()) return 'velocity'
+    if (delhiveryAdapter.isConfigured?.()) return 'delhivery'
     return 'mock'
 }
 

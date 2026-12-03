@@ -1,7 +1,6 @@
 import shipmentModel from '../models/shipmentModel.js'
 import orderModel from '../models/orderModel.js'
 import { getAdapter } from '../services/shipping/index.js'
-import velocityAdapter, { getWarehouseConfig } from '../services/shipping/velocityAdapter.js'
 import { getAdminSettings } from '../models/adminSettingsModel.js'
 import company from '../config/company.js'
 import { emitOrderUpdate, emitAdminOrderUpdate } from '../realtime.js'
@@ -79,7 +78,7 @@ const syncOrderFromShipment = async (shipment) => {
     order.delivery = { ...(order.delivery || {}), courierName: shipment.courierName, partnerName: shipment.courierName, shipmentId: shipment.awb }
     if (prev !== orderStatus) {
         order.statusHistory = order.statusHistory || []
-        order.statusHistory.push({ status: orderStatus, at: new Date(), by: 'velocity', note: STATUS_LABEL[shipment.status] || '' })
+        order.statusHistory.push({ status: orderStatus, at: new Date(), by: shipment.provider || 'carrier', note: STATUS_LABEL[shipment.status] || '' })
     }
     await order.save()
     return orderStatus
@@ -353,17 +352,18 @@ export const checkServiceability = async (req, res) => {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Admin: Velocity settings — read current warehouse + create one from company addr.
+// Admin: shipping settings — read current pickup warehouse + create one from company addr.
 // ─────────────────────────────────────────────────────────────────────────────
 export const getShippingSettings = async (req, res) => {
     try {
         const settings = await getAdminSettings()
-        const wh = await getWarehouseConfig().catch(() => null)
+        const adapter = getAdapter()
+        const wh = adapter.getWarehouseConfig ? await adapter.getWarehouseConfig().catch(() => null) : null
         res.json({
             success: true,
-            provider: getAdapter().name,
-            configured: velocityAdapter.isConfigured?.() ?? false,
-            warehouse: settings.velocity || null,
+            provider: adapter.name,
+            configured: adapter.isConfigured?.() ?? false,
+            warehouse: settings.shipping || null,
             effectiveWarehouse: wh,
             company: {
                 name: company.legalName,
@@ -394,18 +394,21 @@ export const createWarehouse = async (req, res) => {
             state: b.state || company.address.state,
             country: b.country || company.address.country,
         }
-        const { warehouseId } = await velocityAdapter.createWarehouse(details)
-        if (!warehouseId) return res.json({ success: false, message: 'Velocity did not return a warehouse id' })
+        const adapter = getAdapter()
+        if (!adapter.createWarehouse) return res.json({ success: false, message: 'Active shipping provider does not support warehouse creation' })
+        const { warehouseId } = await adapter.createWarehouse(details)
+        if (!warehouseId) return res.json({ success: false, message: 'Carrier did not return a warehouse id' })
 
         const settings = await getAdminSettings()
-        settings.velocity = {
+        settings.shipping = {
+            provider: adapter.name,
             warehouseId,
             pickupLocation: b.pickupLocation || details.name,
             warehouseName: details.name,
             createdAt: new Date(),
         }
         await settings.save()
-        res.json({ success: true, message: 'Pickup warehouse created', warehouse: settings.velocity })
+        res.json({ success: true, message: 'Pickup warehouse created', warehouse: settings.shipping })
     } catch (error) {
         console.log('createWarehouse:', error.message)
         res.json({ success: false, message: error.message })
