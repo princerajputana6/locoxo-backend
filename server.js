@@ -28,6 +28,7 @@ import campaignRouter from './routes/campaignRoute.js'
 import aiRouter from './routes/aiRoute.js'
 import merchandisingRouter from './routes/merchandisingRoute.js'
 import adminMgmtRouter from './routes/adminMgmtRoute.js'
+import faqRouter from './routes/faqRoute.js'
 
 // App Config
 const app = express()
@@ -122,6 +123,7 @@ app.use('/api/campaign',campaignRouter)
 app.use('/api/ai',aiRouter)
 app.use('/api/merchandising',merchandisingRouter)
 app.use('/api/admin-mgmt',adminMgmtRouter)
+app.use('/api/faq',faqRouter)
 
 app.get('/',(req,res)=>{
     res.send("API Working")

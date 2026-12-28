@@ -9,6 +9,7 @@ import { peekSeq, nextSeq } from '../models/counterModel.js'
 import { productCode as buildProductCode, humanBarcode } from '../utils/barcode.js'
 import productCodeModel from '../models/productCodeModel.js'
 import inventoryItemModel from '../models/inventoryItemModel.js'
+import categoryModel from '../models/categoryModel.js'
 import company from '../config/company.js'
 import path from 'path'
 import fs from 'fs'
@@ -651,17 +652,26 @@ export const nextProductCode = async (req, res) => {
 // POST /api/inventory/product-code  body { code?, category, fabric, shortDescription }
 export const createProductCode = async (req, res) => {
     try {
-        let { code, category, subCategory, childCategory, categoryId, subCategoryId, childCategoryId, fabric, shortDescription } = req.body
+        let { code, category, subCategory, childCategory, categoryId, subCategoryId, childCategoryId, fabric, shortDescription, productType } = req.body
         if (!category) return res.json({ success: false, message: 'Select a category first' })
         if (!code || /automatic/i.test(code)) {
             const year = new Date().getFullYear()
             const seq = await nextSeq(`productCode:${year}`)
             code = buildProductCode(year, seq)
         }
+        // Product type follows the category tree (C-13): prefer an explicit value,
+        // else inherit the chosen category's productType (child → sub → main).
+        if (!productType) {
+            const ids = [childCategoryId, subCategoryId, categoryId].filter(Boolean)
+            for (const id of ids) {
+                const cat = await categoryModel.findById(id).select('productType').lean()
+                if (cat?.productType) { productType = cat.productType; break }
+            }
+        }
         const doc = await productCodeModel.create({
             code, category, subCategory, childCategory,
             categoryId: categoryId || undefined, subCategoryId: subCategoryId || undefined, childCategoryId: childCategoryId || undefined,
-            fabric, shortDescription,
+            fabric, shortDescription, productType: productType || undefined,
         })
         res.json({ success: true, message: 'Product code created', productCode: doc })
     } catch (error) {

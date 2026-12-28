@@ -30,6 +30,7 @@ const fieldsFromBody = (body) => {
     if (body.displayOrder !== undefined) out.displayOrder = Number(body.displayOrder) || 0;
     if (body.metaTitle !== undefined) out.metaTitle = body.metaTitle;
     if (body.metaDescription !== undefined) out.metaDescription = body.metaDescription;
+    if (body.productType !== undefined && body.productType !== '') out.productType = body.productType;
     if (body.featured !== undefined) out.featured = body.featured === true || body.featured === 'true';
     if (body.showInHeader !== undefined) out.showInHeader = body.showInHeader === true || body.showInHeader === 'true';
     if (body.searchKeywords !== undefined) out.searchKeywords = parseMaybe(body.searchKeywords, []);

@@ -23,7 +23,8 @@ const categorySchema = new mongoose.Schema({
     links: [{ label: { type: String }, url: { type: String } }], // what to show in this category
     displayOrder: { type: Number, default: 0 },
     metaTitle: { type: String },
-    metaDescription: { type: String }
+    metaDescription: { type: String },
+    productType: { type: String },          // Top wear / Bottom wear / Footwear / Accessories — drives specs & size set
 }, { timestamps: true });
 
 categorySchema.pre('save', async function(next) {

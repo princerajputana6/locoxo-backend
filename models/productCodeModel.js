@@ -11,6 +11,7 @@ const productCodeSchema = new mongoose.Schema({
     subCategoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'category' },
     childCategoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'category' },
     fabric: { type: String },
+    productType: { type: String },     // Top wear / Bottom wear / etc. — from the category; drives the size set
     shortDescription: { type: String },
     used: { type: Boolean, default: false },   // whether a product uses this code yet
 }, { timestamps: true });
