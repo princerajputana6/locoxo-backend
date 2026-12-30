@@ -70,6 +70,9 @@ const orderSchema = new mongoose.Schema({
     // Set once the Packed stage has decremented variant stock, to prevent double
     // deduction if the status is toggled.
     inventoryReduced: { type: Boolean, default: false },
+    // Set once the WhatsApp order-confirmation has been sent, so retries from the
+    // payment-verify + webhook paths never send a customer two messages.
+    confirmationSent: { type: Boolean, default: false },
     isManual: { type: Boolean, default: false },   // created by admin
     customerId: { type: String },                  // denormalised display id
 

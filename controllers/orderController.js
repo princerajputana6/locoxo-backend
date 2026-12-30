@@ -13,6 +13,7 @@ import couponModel from '../models/couponModel.js';
 import shipmentModel from '../models/shipmentModel.js';
 import { getAdapter } from '../services/shipping/index.js';
 import { shipOrder } from './shipmentController.js';
+import { sendOrderConfirmation } from '../services/orderNotifyService.js';
 
 // Statuses that mean "dispatch it" → auto-allocate a courier via the provider.
 const SHIP_TRIGGER_STATUSES = ['Shipped', 'Pickuped'];
@@ -176,6 +177,9 @@ const placeOrder = async (req,res) => {
 
         await userModel.findByIdAndUpdate(userId,{cartData:{}})
 
+        // WhatsApp order confirmation to the customer + Locoxo (fire-and-forget).
+        sendOrderConfirmation(newOrder)
+
         // Customer referral reward (first order)
         await applyReferralReward(userId)
 
@@ -268,6 +272,9 @@ const verifyStripe = async (req,res) => {
             await userModel.findByIdAndUpdate(userId, {cartData: {}})
             await applyReferralReward(userId)
 
+            // WhatsApp order confirmation (fire-and-forget).
+            sendOrderConfirmation(order)
+
             // Generate invoice
             try {
                 const invoicePath = await generateInvoice(order);
@@ -275,7 +282,7 @@ const verifyStripe = async (req,res) => {
             } catch (invoiceError) {
                 console.error('Invoice generation error:', invoiceError);
             }
-            
+
             res.json({success: true});
         } else {
             await orderModel.findByIdAndDelete(orderId)
@@ -356,6 +363,9 @@ const verifyRazorpay = async (req,res) => {
             const order = await orderModel.findByIdAndUpdate(orderInfo.receipt,{payment:true}, { new: true });
             await userModel.findByIdAndUpdate(req.body.userId,{cartData:{}})
             await applyReferralReward(req.body.userId)
+
+            // WhatsApp order confirmation (fire-and-forget).
+            sendOrderConfirmation(order)
 
             // Generate invoice
             try {
@@ -463,6 +473,9 @@ const verifyCashfree = async (req,res) => {
             await userModel.findByIdAndUpdate(userId, { cartData:{} })
             await applyReferralReward(userId)
 
+            // WhatsApp order confirmation (fire-and-forget).
+            sendOrderConfirmation(order)
+
             try {
                 await generateInvoice(order);
             } catch (invoiceError) {
@@ -492,6 +505,7 @@ const reconcileCashfreeOrder = async (orderId) => {
         if (status === 'PAID') {
             order.payment = true
             await order.save()
+            sendOrderConfirmation(order)   // WhatsApp confirmation (idempotent, fire-and-forget)
             try { if (order.userId) await applyReferralReward(order.userId) } catch { /* ignore */ }
             try { await generateInvoice(order) } catch (e) { console.log('invoice (reconcile):', e.message) }
         }
@@ -725,6 +739,7 @@ const createManualOrder = async (req, res) => {
             date: Date.now(),
         })
         await order.save()
+        sendOrderConfirmation(order)   // WhatsApp confirmation (fire-and-forget)
         try { await generateInvoice(order) } catch (e) { console.log('invoice gen:', e.message) }
         res.json({ success: true, message: 'Manual order created', orderId: order._id, orderNumber: order.orderNumber })
     } catch (error) {
